@@ -388,7 +388,7 @@ class ShortcodeManager {
 		$field      = sanitize_text_field( (string) $atts['field'] );
 		$meta_field = sanitize_key( $field );
 
-		if ( empty( $field ) ) {
+		if ( empty( $field ) || \Syncly\Utilities\AccountGuard::is_protected_key( $meta_field ) ) {
 			return '';
 		}
 
@@ -399,8 +399,8 @@ class ShortcodeManager {
 			$hidden_fields_json = $settings_manager->get_setting( 'ghl_cid_hidden_fields', '' );
 			$hidden_fields      = ! empty( $hidden_fields_json ) ? (array) json_decode( $hidden_fields_json, true ) : array();
 
-			// If field is in hidden list, deny access
-			if ( in_array( $meta_field, $hidden_fields, true ) ) {
+			// Guests see only allowed fields that the admin has not hidden.
+			if ( ! in_array( $meta_field, ContactIdHandler::get_guest_allowed_fields(), true ) || in_array( $meta_field, $hidden_fields, true ) ) {
 				return esc_html( $atts['default'] );
 			}
 
@@ -409,7 +409,8 @@ class ShortcodeManager {
 			$tag_manager   = \Syncly\Sync\TagManager::get_instance();
 			$guest_user_id = $tag_manager->find_user_by_contact_id( $guest_contact_id );
 
-			if ( $guest_user_id ) {
+			// A campaign link never exposes an administrator's or manager's data.
+			if ( $guest_user_id && ! \Syncly\Utilities\AccountGuard::is_privileged( (int) $guest_user_id ) ) {
 				$value = get_user_meta( $guest_user_id, $meta_field, true );
 				if ( empty( $value ) ) {
 					$user_obj = get_userdata( $guest_user_id );

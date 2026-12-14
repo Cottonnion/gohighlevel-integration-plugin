@@ -110,11 +110,6 @@ class AutoLoginManager {
 			return;
 		}
 
-		// If user is already logged in, log them out first.
-		if ( is_user_logged_in() ) {
-			wp_logout();
-		}
-
 		$token   = sanitize_text_field( $token_param );
 		$user_id = (int) $user_id_param;
 
@@ -195,6 +190,11 @@ class AutoLoginManager {
 		$token_data['used']    = true;
 		$token_data['used_at'] = time();
 		update_user_meta( $user_id, '_ghl_autologin_token', $token_data );
+
+		// Only a valid link may end the current session.
+		if ( is_user_logged_in() ) {
+			wp_logout();
+		}
 
 		// Log user in.
 		wp_set_current_user( $user_id );

@@ -4,6 +4,23 @@ Internal changelog with full technical details. **Not included in release zips.*
 
 ---
 
+## [1.4.50] - 2026-12-14
+
+### Security hardening
+
+- `FileLogger::purge_credential_logs()` removes `uploads/ghl-crm-logs` logs and `syncly-logs/oauth-*` once per site. New log names carry a keyed suffix, and `cleanup_old_logs()` now runs on `syncly_cleanup_database`.
+- `Restrictions` no longer depends on connection verification; `the_content` is skipped only for the queried post.
+- `AccountGuard` blocks inbound email changes and deletion for privileged users, and protected meta keys.
+- `SettingsRepository` writes AES-256-GCM (`syncly2:` prefix) and still reads the old CBC and plaintext values.
+- REST client IP comes from `REMOTE_ADDR` (filterable). Auto-login logs out only after a token validates.
+- Guest shortcode fields are allowlisted; GoHighLevel names are escaped or stripped before admin scripts render them.
+
+### Validation
+
+- Local PHP 8.5 PHPUnit passed (183 tests, 34,624 assertions). No new tests were added. PHP 7.4 through 8.4 run in CI.
+
+---
+
 ## [1.4.49] - 2026-11-07
 
 ### Direct outbound sync

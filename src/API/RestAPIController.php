@@ -584,34 +584,19 @@ class RestAPIController {
 	}
 
 	/**
-	 * Get client IP address
+	 * Get the client IP address.
 	 *
-	 * @return string
+	 * Forwarding headers are set by the caller unless a trusted proxy overwrites
+	 * them, so only the connection address is used by default. Sites behind a
+	 * proxy or CDN can supply the real address through the filter.
+	 *
+	 * @return string IP address, or an empty string when unknown.
 	 */
 	private function get_client_ip(): string {
-		$ip_keys = [
-			'HTTP_CF_CONNECTING_IP', // Cloudflare
-			'HTTP_X_FORWARDED_FOR',
-			'HTTP_X_REAL_IP',
-			'REMOTE_ADDR',
-		];
+		$remote = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
+		$ip     = (string) apply_filters( 'syncly_rest_api_client_ip', $remote );
 
-		foreach ( $ip_keys as $key ) {
-			if ( empty( $_SERVER[ $key ] ) ) {
-				continue;
-			}
-
-			$raw_ip = sanitize_text_field( wp_unslash( $_SERVER[ $key ] ) );
-			$parts  = array_map( 'trim', explode( ',', $raw_ip ) );
-
-			foreach ( $parts as $candidate ) {
-				if ( filter_var( $candidate, FILTER_VALIDATE_IP ) ) {
-					return $candidate;
-				}
-			}
-		}
-
-		return '0.0.0.0';
+		return filter_var( $ip, FILTER_VALIDATE_IP ) ? $ip : '';
 	}
 
 	/**

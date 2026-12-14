@@ -1025,9 +1025,10 @@ class AjaxHandler {
 				static function ( array $c ): array {
 					return [
 						'id'    => $c['id'] ?? '',
-						'name'  => trim( ( $c['firstName'] ?? '' ) . ' ' . ( $c['lastName'] ?? '' ) ),
-						'email' => $c['email'] ?? '',
-						'phone' => $c['phone'] ?? '',
+						// The script inserts these as HTML, and anyone can set them.
+						'name'  => esc_html( trim( ( $c['firstName'] ?? '' ) . ' ' . ( $c['lastName'] ?? '' ) ) ),
+						'email' => esc_html( (string) ( $c['email'] ?? '' ) ),
+						'phone' => esc_html( (string) ( $c['phone'] ?? '' ) ),
 					];
 				},
 				$contacts

@@ -68,6 +68,11 @@ class FileLogger {
 	private const RETENTION_DAYS = 7;
 
 	/**
+	 * Option recording that old credential logs were removed.
+	 */
+	private const PURGE_OPTION = 'syncly_credential_logs_purged';
+
+	/**
 	 * Valid log channels.
 	 *
 	 * @var string[]
@@ -371,7 +376,10 @@ class FileLogger {
 	 */
 	private function get_log_file_path( string $channel ): string {
 		$date = gmdate( 'Y-m-d' );
-		return $this->log_dir . '/' . $channel . '-' . $date . '.log';
+		// The suffix keeps names unguessable where the server ignores .htaccess.
+		$suffix = substr( hash_hmac( 'sha256', $channel . $date, wp_salt( 'nonce' ) ), 0, 16 );
+
+		return $this->log_dir . '/' . $channel . '-' . $date . '-' . $suffix . '.log';
 	}
 
 	/**
@@ -440,6 +448,56 @@ class FileLogger {
 		}
 
 		return $deleted;
+	}
+
+	/**
+	 * Delete log files that earlier versions may have written tokens into.
+	 *
+	 * Versions before 1.4.31 logged the full OAuth token response. Runs once per
+	 * site and retries on a later request if a file cannot be removed.
+	 *
+	 * @return void
+	 */
+	public function purge_credential_logs(): void {
+		if ( get_option( self::PURGE_OPTION ) ) {
+			return;
+		}
+
+		$upload_dir = wp_upload_dir();
+		$legacy_dir = trailingslashit( $upload_dir['basedir'] ) . 'ghl-crm-logs';
+
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_glob
+		$files = array_merge(
+			(array) glob( $legacy_dir . '/*.log*' ),
+			(array) glob( $this->log_dir . '/oauth-*.log*' )
+		);
+
+		$complete = true;
+		foreach ( array_filter( $files ) as $file ) {
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.unlink_unlink
+			if ( ! unlink( $file ) ) {
+				$complete = false;
+			}
+		}
+
+		if ( $complete && is_dir( $legacy_dir ) ) {
+			foreach ( [ '.htaccess', 'index.php', 'web.config' ] as $guard_file ) {
+				if ( is_file( $legacy_dir . '/' . $guard_file ) ) {
+					// phpcs:ignore WordPress.WP.AlternativeFunctions.unlink_unlink
+					unlink( $legacy_dir . '/' . $guard_file );
+				}
+			}
+
+			// Leave the folder if something else put files in it.
+			if ( 2 === count( (array) scandir( $legacy_dir ) ) ) {
+				// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_rmdir
+				rmdir( $legacy_dir );
+			}
+		}
+
+		if ( $complete ) {
+			update_option( self::PURGE_OPTION, 1, true );
+		}
 	}
 
 	// ---------------------------------------------------------------

@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace Syncly\Sync;
 
 use Syncly\Core\SettingsManager;
+use Syncly\Utilities\AccountGuard;
 use Syncly\Sync\TagManager;
 use Syncly\API\Resources\ContactResource;
 use Syncly\API\Client\Client;
@@ -411,7 +412,10 @@ class GHLToWordPressSync {
 			// Map to WordPress user fields
 			switch ( $wp_field ) {
 				case 'user_email':
-					$user_data['user_email'] = sanitize_email( $value );
+					// A privileged account's email controls its password reset.
+					if ( ! AccountGuard::is_privileged( $user_id ) ) {
+						$user_data['user_email'] = sanitize_email( $value );
+					}
 					break;
 				case 'first_name':
 					$user_data['first_name'] = sanitize_text_field( $value );
@@ -503,7 +507,7 @@ class GHLToWordPressSync {
 
 		// Check if user deletion is enabled
 		$allow_deletion = $this->settings_manager->get_setting( 'allow_user_deletion', false );
-		if ( ! $allow_deletion ) {
+		if ( ! $allow_deletion || AccountGuard::is_privileged( (int) $user_id ) ) {
 			// Just remove the GHL association
 			delete_user_meta( $user_id, $this->contact_meta_key );
 			delete_user_meta( $user_id, TagManager::LEGACY_CONTACT_META_KEY );
@@ -514,7 +518,7 @@ class GHLToWordPressSync {
 				$user_id,
 				'ghl_to_wp',
 				'success',
-				'WordPress user unlinked from GHL contact (deletion disabled)',
+				'WordPress user unlinked from GHL contact (deletion disabled or protected account)',
 				[ 'user_id' => $user_id ],
 				$contact_id
 			);
@@ -559,7 +563,7 @@ class GHLToWordPressSync {
 				continue;
 			}
 
-			if ( ! $this->should_sync_field( $wp_field, 'ghl_to_wp' ) ) {
+			if ( AccountGuard::is_protected_key( (string) $wp_field ) || ! $this->should_sync_field( $wp_field, 'ghl_to_wp' ) ) {
 				continue;
 			}
 

@@ -50,6 +50,16 @@ class ContactIdHandler {
 	const COOKIE_TTL = 3600; // 1 hour
 
 	/**
+	 * Fields a campaign-link visitor may see by default.
+	 *
+	 * The link is authenticated by a token shared across the campaign, so it does
+	 * not prove who the visitor is.
+	 *
+	 * @var string[]
+	 */
+	const GUEST_FIELDS = [ 'first_name', 'last_name', 'display_name', 'full_name', 'company' ];
+
+	/**
 	 * Instance of this class.
 	 *
 	 * @var self|null
@@ -96,13 +106,11 @@ class ContactIdHandler {
 		if ( '' === $contact_id ) {
 			return;
 		}
-		// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-		error_log( '[GHL CID] Query param detected. contact_id=' . $contact_id );
+		self::debug_log( '[GHL CID] Query param detected. contact_id=' . $contact_id );
 
 		// Basic format sanity — GHL contact IDs are alphanumeric strings.
 		if ( ! preg_match( '/^[a-zA-Z0-9_\-]{10,50}$/', $contact_id ) ) {
-			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-			error_log( '[GHL CID] Invalid contact_id format. contact_id=' . $contact_id );
+			self::debug_log( '[GHL CID] Invalid contact_id format. contact_id=' . $contact_id );
 			$this->maybe_strip_sensitive_query_args();
 			return;
 		}
@@ -129,8 +137,7 @@ class ContactIdHandler {
 		$signed_value = $this->build_signed_contact_cookie_value( $contact_id );
 
 		if ( headers_sent() ) {
-			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-			error_log( '[GHL CID] Cannot persist guest contact: headers already sent.' );
+			self::debug_log( '[GHL CID] Cannot persist guest contact: headers already sent.' );
 			return;
 		}
 
@@ -149,12 +156,19 @@ class ContactIdHandler {
 
 		if ( $cookie_set ) {
 			$_COOKIE[ self::COOKIE_NAME ] = $signed_value;
-			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-			error_log( '[GHL CID] Guest contact persisted to cookie. contact_id=' . $contact_id );
+			self::debug_log( '[GHL CID] Guest contact persisted to cookie. contact_id=' . $contact_id );
 		} else {
-			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-			error_log( '[GHL CID] Failed to set guest contact cookie.' );
+			self::debug_log( '[GHL CID] Failed to set guest contact cookie.' );
 		}
+	}
+
+	/**
+	 * Get the fields campaign-link visitors may see.
+	 *
+	 * @return string[]
+	 */
+	public static function get_guest_allowed_fields(): array {
+		return (array) apply_filters( 'syncly_guest_allowed_fields', self::GUEST_FIELDS );
 	}
 
 	/**
@@ -225,13 +239,11 @@ class ContactIdHandler {
 				$cached = self::normalize_contact_keys( $cached );
 				set_transient( $transient_key, $cached, self::CACHE_TTL );
 			}
-			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-			error_log( '[GHL CID] Guest contact data cache hit. contact_id=' . $contact_id . ', keys=' . implode( ',', array_keys( $cached ) ) );
+			self::debug_log( '[GHL CID] Guest contact data cache hit. contact_id=' . $contact_id . ', keys=' . implode( ',', array_keys( $cached ) ) );
 			return $cached;
 		}
 
-		// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-		error_log( '[GHL CID] Fetching contact from API. contact_id=' . $contact_id );
+		self::debug_log( '[GHL CID] Fetching contact from API. contact_id=' . $contact_id );
 
 		try {
 			$client           = \Syncly\API\Client\Client::get_instance();
@@ -239,8 +251,7 @@ class ContactIdHandler {
 			$contact_data     = $contact_resource->get( $contact_id );
 
 			if ( ! is_array( $contact_data ) ) {
-				// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-				error_log( '[GHL CID] API response is not an array. contact_id=' . $contact_id );
+				self::debug_log( '[GHL CID] API response is not an array. contact_id=' . $contact_id );
 				return [];
 			}
 
@@ -254,15 +265,13 @@ class ContactIdHandler {
 			$contact_data = self::normalize_contact_keys( $contact_data );
 
 			$found_contact = isset( $contact_data['id'] ) && (string) $contact_data['id'] !== '';
-			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-			error_log( '[GHL CID] Contact fetch result. contact_id=' . $contact_id . ', exists=' . ( $found_contact ? '1' : '0' ) . ', keys=' . implode( ',', array_keys( $contact_data ) ) );
+			self::debug_log( '[GHL CID] Contact fetch result. contact_id=' . $contact_id . ', exists=' . ( $found_contact ? '1' : '0' ) . ', keys=' . implode( ',', array_keys( $contact_data ) ) );
 
 			set_transient( $transient_key, $contact_data, self::CACHE_TTL );
 			return $contact_data;
 
 		} catch ( \Exception $e ) {
-			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-			error_log( '[GHL CID] Contact fetch exception: ' . $e->getMessage() );
+			self::debug_log( '[GHL CID] Contact fetch exception: ' . $e->getMessage() );
 			return [];
 		}
 	}
@@ -375,5 +384,18 @@ class ContactIdHandler {
 		$clean_url = remove_query_arg( [ 'syncly_cid', 'syncly_token', 'ghl_cid', 'ghl_token' ] );
 		wp_safe_redirect( $clean_url );
 		exit;
+	}
+
+	/**
+	 * Write a diagnostic line only when WordPress debugging is on.
+	 *
+	 * @param string $message Message.
+	 * @return void
+	 */
+	private static function debug_log( string $message ): void {
+		if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
+			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+			error_log( $message );
+		}
 	}
 }

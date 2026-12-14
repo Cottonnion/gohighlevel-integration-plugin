@@ -4,7 +4,7 @@ Tags: gohighlevel, leadconnector, crm, contact-sync, forms
 Requires at least: 5.8
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.4.49
+Stable tag: 1.4.50
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -150,6 +150,9 @@ No. Syncly is independently developed and is not affiliated with, endorsed by, o
 
 == Upgrade Notice ==
 
+= 1.4.50 =
+Security release, update now. Then reconnect GoHighLevel to replace old tokens. Campaign-link guests now see only name and company fields.
+
 = 1.4.49 =
 Adds optional direct outbound sync through `SYNCLY_DIRECT_SYNC` in `wp-config.php`. Existing queue behavior remains the default; direct attempts that cannot complete fall back to the queue.
 
@@ -163,6 +166,15 @@ Improves OAuth refresh coordination, retry backoff, and background scheduling. C
 Documentation and listing refresh: clearer feature descriptions, new FAQs, corrected free vs Pro boundaries, and updated links. No functional changes to syncing.
 
 == Changelog ==
+
+= 1.4.50 =
+* Security: removes log files written by earlier versions that could contain GoHighLevel access tokens. Reconnect GoHighLevel after updating.
+* Security: content restrictions now stay active while the GoHighLevel connection is unavailable, and apply to restricted posts listed on other pages.
+* Security: inbound webhooks can no longer change the email of, or delete, administrator and manager accounts.
+* Security: hardened REST API IP checks, stored token encryption, login links, and admin screens that display GoHighLevel data.
+* Changed: visitors arriving from campaign links see only name and company fields. Developers can allow more with the `syncly_guest_allowed_fields` filter.
+* Changed: sites behind a proxy or CDN that use the REST API IP allowlist can set the visitor address with the `syncly_rest_api_client_ip` filter.
+* Changed: stored tokens use a new format, so returning to an earlier version requires reconnecting.
 
 = 1.4.49 =
 * Added opt-in direct outbound sync during the originating WordPress request, with queue fallback and ordering for dependent work.

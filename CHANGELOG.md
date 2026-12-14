@@ -2,6 +2,22 @@
 
 All notable changes to Syncly will be documented in this file.
 
+## [1.4.50] - 2026-12-14
+
+### Security
+
+- Delete log files written by earlier versions that could contain GoHighLevel access tokens. Reconnect GoHighLevel after updating to replace them.
+- Keep content restrictions active while the GoHighLevel connection is unavailable, and apply them to restricted posts listed on other pages.
+- Stop inbound webhooks changing the email of, or deleting, administrator and manager accounts.
+- Harden REST API IP checks, stored token encryption, login links, and admin screens that display GoHighLevel data.
+
+### Changed
+
+- Campaign-link guests see only name and company fields (`syncly_guest_allowed_fields` to allow more).
+- The REST API uses the connection address; use `syncly_rest_api_client_ip` behind a proxy or CDN.
+- Stored tokens use a new format; rolling back requires reconnecting.
+- The checkout script sends a REST nonce when Syncly Pro supplies one.
+
 ## [1.4.49] - 2026-11-07
 
 ### Added

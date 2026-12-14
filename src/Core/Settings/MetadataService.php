@@ -183,7 +183,7 @@ class MetadataService {
 
 				foreach ( $response['customFields'] as $field ) {
 					$field_id   = $field['id'] ?? '';
-					$field_name = $field['name'] ?? '';
+					$field_name = wp_strip_all_tags( (string) ( $field['name'] ?? '' ) );
 					$data_type  = $field['dataType'] ?? '';
 
 					if ( $field_id && $field_name ) {
@@ -290,7 +290,7 @@ class MetadataService {
 
 			foreach ( $custom_fields_raw as $field ) {
 				$field_id   = $field['id'] ?? '';
-				$field_name = $field['name'] ?? '';
+				$field_name = wp_strip_all_tags( (string) ( $field['name'] ?? '' ) );
 				$data_type  = $field['dataType'] ?? '';
 
 				if ( $field_id && $field_name ) {
@@ -468,7 +468,7 @@ class MetadataService {
 				wp_send_json_success(
 					[
 						'key'      => $existing_field['key'],
-						'label'    => $existing_field['label'] . ' (Custom)',
+						'label'    => wp_strip_all_tags( $existing_field['label'] ) . ' (Custom)',
 						'existing' => true,
 						'created'  => false,
 						'message'  => __( 'That custom field already exists in GoHighLevel.', 'syncly' ),

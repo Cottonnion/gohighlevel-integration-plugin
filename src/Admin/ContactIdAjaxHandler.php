@@ -147,11 +147,12 @@ class ContactIdAjaxHandler {
 		$hidden_fields_json = $settings_manager->get_setting( 'ghl_cid_hidden_fields', '' );
 		$hidden_fields      = ! empty( $hidden_fields_json ) ? (array) json_decode( $hidden_fields_json, true ) : array();
 
-		// Filter out hidden fields
-		$fields = array_filter(
+		// Show the same fields a campaign visitor would see.
+		$allowed_fields = \Syncly\Frontend\ContactIdHandler::get_guest_allowed_fields();
+		$fields         = array_filter(
 			$fields,
-			function ( $key ) use ( $hidden_fields ) {
-				return ! in_array( $key, $hidden_fields, true );
+			function ( $key ) use ( $hidden_fields, $allowed_fields ) {
+				return in_array( $key, $allowed_fields, true ) && ! in_array( $key, $hidden_fields, true );
 			},
 			ARRAY_FILTER_USE_KEY
 		);

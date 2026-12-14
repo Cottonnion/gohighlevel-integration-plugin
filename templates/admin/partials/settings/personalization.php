@@ -131,7 +131,7 @@ $link_template    = home_url( '/page' ) . '?syncly_cid={{contact.id}}&syncly_tok
 							<th scope="row">
 								<label for="ghl_cid_hidden_fields">
 									<?php esc_html_e( 'Hide Fields From Guests', 'syncly' ); ?>
-									<span class="ghl-tooltip-icon" data-ghl-tooltip="<?php esc_attr_e( 'Select fields to hide from campaign visitors. Leave empty to show all fields.', 'syncly' ); ?>">?</span>
+									<span class="ghl-tooltip-icon" data-ghl-tooltip="<?php esc_attr_e( 'Campaign visitors can see only name and company fields. Select any of these to hide them too.', 'syncly' ); ?>">?</span>
 								</label>
 							</th>
 							<td>
@@ -168,7 +168,7 @@ $link_template    = home_url( '/page' ) . '?syncly_cid={{contact.id}}&syncly_tok
 									?>
 								</select>
 								<p class="description ghl-description-spacing" style="margin-top: 12px;">
-									<?php esc_html_e( 'By default, all fields are visible to campaign visitors. Select fields above to hide them.', 'syncly' ); ?>
+									<?php esc_html_e( 'For security, campaign visitors see only name and company fields. Developers can allow more with the syncly_guest_allowed_fields filter.', 'syncly' ); ?>
 								</p>
 								<input type="hidden" id="ghl_cid_hidden_fields_json" name="ghl_cid_hidden_fields" value="<?php echo esc_attr( $settings['ghl_cid_hidden_fields'] ?? '[]' ); ?>">
 							</td>

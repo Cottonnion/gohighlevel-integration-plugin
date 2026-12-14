@@ -75,10 +75,8 @@ class Restrictions {
 	 * @return void
 	 */
 	private function register_hooks(): void {
-		// Check if connection is verified
-		if ( ! $this->settings_manager->is_connection_verified() ) {
-			return;
-		}
+		// Restrictions are enforced from locally stored tags, so they stay active
+		// while the GoHighLevel connection is down or retrying.
 
 		// Check if restrictions are enabled
 		if ( ! $this->are_restrictions_enabled() ) {
@@ -336,14 +334,14 @@ class Restrictions {
 			return $content;
 		}
 
-		// Only filter on singular posts (already handled by template_redirect)
-		// This is for excerpts and archive pages
-		if ( is_singular() ) {
+		$post_id = get_the_ID();
+		if ( ! $post_id ) {
 			return $content;
 		}
 
-		$post_id = get_the_ID();
-		if ( ! $post_id ) {
+		// The page's main post is already handled by template_redirect. Other
+		// posts printed on the same page still need checking here.
+		if ( is_singular() && get_queried_object_id() === $post_id ) {
 			return $content;
 		}
 

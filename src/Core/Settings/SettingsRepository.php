@@ -77,6 +77,11 @@ class SettingsRepository {
 	}
 
 	/**
+	 * Marks values written in the authenticated format.
+	 */
+	private const CIPHER_PREFIX = 'syncly2:';
+
+	/**
 	 * Sensitive keys that should be encrypted at rest.
 	 *
 	 * @var string[]
@@ -449,47 +454,65 @@ class SettingsRepository {
 	}
 
 	/**
-	 * Encrypt a single value using AES-256-CBC with a key derived from WordPress salts.
+	 * Encrypt a single value with a random IV and an authentication tag.
 	 *
-	 * @param string $value Plain text value.
-	 * @return string Encrypted value (base64-encoded) or empty string on failure.
+	 * @param string $value Plain value.
+	 * @return string Prefixed, base64-encoded IV, tag and ciphertext.
+	 * @throws \RuntimeException When encryption fails.
 	 */
 	private function encrypt_value( string $value ): string {
-		$key = hash( 'sha256', wp_salt( 'secure_auth' ), true );
-		$iv  = substr( $key, 0, 16 );
-
-		$encrypted = openssl_encrypt( $value, 'AES-256-CBC', $key, OPENSSL_RAW_DATA, $iv );
+		$iv        = random_bytes( 12 );
+		$tag       = '';
+		$encrypted = openssl_encrypt( $value, 'aes-256-gcm', $this->get_encryption_key(), OPENSSL_RAW_DATA, $iv, $tag );
 
 		if ( false === $encrypted ) {
 			throw new \RuntimeException( 'Unable to encrypt Syncly credentials.' );
 		}
 
-		return base64_encode( $encrypted );
+		return self::CIPHER_PREFIX . base64_encode( $iv . $tag . $encrypted );
 	}
 
 	/**
 	 * Decrypt a single value encrypted by encrypt_value().
-	 * Falls back to returning the original value if decryption fails (supports legacy plaintext storage).
 	 *
-	 * @param string $value Encrypted value.
-	 * @return string Decrypted or original value.
+	 * Also reads values stored by earlier versions (AES-256-CBC or plaintext);
+	 * those are upgraded the next time they are saved.
+	 *
+	 * @param string $value Stored value.
+	 * @return string Plain value, or an empty string if it was altered.
 	 */
 	private function decrypt_value( string $value ): string {
-		$key = hash( 'sha256', wp_salt( 'secure_auth' ), true );
-		$iv  = substr( $key, 0, 16 );
+		$key = $this->get_encryption_key();
+
+		if ( 0 === strpos( $value, self::CIPHER_PREFIX ) ) {
+			$raw = base64_decode( substr( $value, strlen( self::CIPHER_PREFIX ) ), true );
+
+			if ( false === $raw || strlen( $raw ) <= 28 ) {
+				return '';
+			}
+
+			$decrypted = openssl_decrypt( substr( $raw, 28 ), 'aes-256-gcm', $key, OPENSSL_RAW_DATA, substr( $raw, 0, 12 ), substr( $raw, 12, 16 ) );
+
+			return false === $decrypted ? '' : $decrypted;
+		}
 
 		$decoded = base64_decode( $value, true );
 		if ( false === $decoded ) {
 			return $value;
 		}
 
-		$decrypted = openssl_decrypt( $decoded, 'AES-256-CBC', $key, OPENSSL_RAW_DATA, $iv );
+		$decrypted = openssl_decrypt( $decoded, 'AES-256-CBC', $key, OPENSSL_RAW_DATA, substr( $key, 0, 16 ) );
 
-		if ( false === $decrypted ) {
-			return $value; // Likely plaintext legacy value.
-		}
+		return false === $decrypted ? $value : $decrypted; // Likely plaintext legacy value.
+	}
 
-		return $decrypted;
+	/**
+	 * Derive the encryption key from the site salts.
+	 *
+	 * @return string
+	 */
+	private function get_encryption_key(): string {
+		return hash( 'sha256', wp_salt( 'secure_auth' ), true );
 	}
 
 	/**

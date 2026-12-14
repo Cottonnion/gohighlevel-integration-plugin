@@ -150,6 +150,7 @@ class Loader {
 
 		// Register cleanup action (Action Scheduler hook)
 		add_action( 'syncly_cleanup_database', array( \Syncly\Core\Database::get_instance(), 'cleanup' ) );
+		add_action( 'syncly_cleanup_database', array( \Syncly\Utilities\FileLogger::get_instance(), 'cleanup_old_logs' ) );
 
 		// Setup wizard redirect on activation
 		add_action( 'admin_init', array( self::class, 'maybe_redirect_to_wizard' ) );
@@ -186,6 +187,8 @@ class Loader {
 		foreach ( $this->components as $key => $class ) {
 			$this->resolve_component( $key, $class, true );
 		}
+
+		\Syncly\Utilities\FileLogger::get_instance()->purge_credential_logs();
 
 		// Fire action after all components are loaded
 		do_action( 'syncly_loaded' );

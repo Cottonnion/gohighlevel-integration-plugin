@@ -105,7 +105,7 @@ class CustomObjectAjaxHandler {
 
 			wp_send_json_success(
 				[
-					'schemas' => $schemas,
+					'schemas' => $this->strip_markup( $schemas ),
 					'count'   => count( $schemas ),
 					'cached'  => ! $force_refresh,
 				]
@@ -297,9 +297,9 @@ class CustomObjectAjaxHandler {
 
 			wp_send_json_success(
 				[
-					'schema'           => $schema,
+					'schema'           => $this->strip_markup( $schema ),
 					'has_associations' => ! empty( $relevant_associations ),
-					'associations'     => $relevant_associations,
+					'associations'     => $this->strip_markup( $relevant_associations ),
 					'schema_id'        => $schema_id,
 				]
 			);
@@ -576,5 +576,20 @@ class CustomObjectAjaxHandler {
 	 */
 	public function __wakeup() {
 		throw new \Exception( 'Cannot unserialize singleton' );
+	}
+
+	/**
+	 * Remove markup from GoHighLevel data that the admin script renders as HTML.
+	 *
+	 * @param mixed $data Response data.
+	 * @return mixed
+	 */
+	private function strip_markup( $data ) {
+		return map_deep(
+			$data,
+			static function ( $value ) {
+				return is_string( $value ) ? wp_strip_all_tags( $value ) : $value;
+			}
+		);
 	}
 }

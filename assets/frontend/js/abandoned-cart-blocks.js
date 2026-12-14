@@ -43,9 +43,12 @@
 
       fetch(ghlAbandonedCart.restUrl, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: Object.assign(
+          { "Content-Type": "application/json" },
+          ghlAbandonedCart.restNonce
+            ? { "X-WP-Nonce": ghlAbandonedCart.restNonce }
+            : {},
+        ),
         body: JSON.stringify(payload),
       })
         .then((response) => {
